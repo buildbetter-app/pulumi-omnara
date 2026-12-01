@@ -77,8 +77,8 @@ func (r *OpRef) UnmarshalYAML(value *yaml.Node) error {
 }
 
 // LoadOverlay reads resources.yaml.
-func LoadOverlay(path string) (*Overlay, error) {
-	b, err := os.ReadFile(path)
+func LoadOverlay(root *os.Root, path string) (*Overlay, error) {
+	b, err := root.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}

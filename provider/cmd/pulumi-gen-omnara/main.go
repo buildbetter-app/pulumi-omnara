@@ -18,23 +18,30 @@ import (
 )
 
 func main() {
-	specPath := flag.String("spec", "spec/openapi.yaml", "Omnara OpenAPI document")
-	overlayPath := flag.String("overlay", "provider/resources.yaml", "resource mapping")
+	root := flag.String("root", ".", "directory containing generator inputs")
+	specPath := flag.String("spec", "spec/openapi.yaml", "Omnara OpenAPI document relative to -root")
+	overlayPath := flag.String("overlay", "provider/resources.yaml", "resource mapping relative to -root")
 	outDir := flag.String("out", "provider/cmd/pulumi-resource-omnara", "directory for schema.json and metadata.json")
 	version := flag.String("version", "", "package version to stamp into the schema (omit for the embedded schema)")
 	flag.Parse()
-	if err := run(*specPath, *overlayPath, *outDir, *version); err != nil {
+	if err := run(*root, *specPath, *overlayPath, *outDir, *version); err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
 	}
 }
 
-func run(specPath, overlayPath, outDir, version string) error {
-	spec, err := gen.LoadSpec(specPath)
+func run(rootDir, specPath, overlayPath, outDir, version string) error {
+	root, err := os.OpenRoot(rootDir)
 	if err != nil {
 		return err
 	}
-	overlay, err := gen.LoadOverlay(overlayPath)
+	defer root.Close()
+
+	spec, err := gen.LoadSpec(root, specPath)
+	if err != nil {
+		return err
+	}
+	overlay, err := gen.LoadOverlay(root, overlayPath)
 	if err != nil {
 		return err
 	}
@@ -69,7 +76,7 @@ func writeJSON(path string, v any) error {
 	if err := enc.Encode(v); err != nil {
 		return err
 	}
-	return os.WriteFile(path, buf.Bytes(), 0o644)
+	return os.WriteFile(path, buf.Bytes(), 0o600)
 }
 
 // noDeps is a schema loader for a package with no package dependencies.

@@ -46,8 +46,8 @@ type Param struct {
 var pathParamRE = regexp.MustCompile(`\{([^}]+)\}`)
 
 // LoadSpec reads an OpenAPI document.
-func LoadSpec(path string) (*Spec, error) {
-	b, err := os.ReadFile(path)
+func LoadSpec(inputRoot *os.Root, path string) (*Spec, error) {
+	b, err := inputRoot.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
