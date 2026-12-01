@@ -34,8 +34,8 @@ x-blob-env: &blob-env
   OMNARA_BLOB_S3_BUCKET: omnara
   OMNARA_BLOB_S3_REGION: us-east-1
   OMNARA_BLOB_S3_ENDPOINT: http://rustfs:9000
-  OMNARA_BLOB_S3_ACCESS_KEY_ID: omnara
-  OMNARA_BLOB_S3_SECRET_ACCESS_KEY: omnara-blobs
+  OMNARA_BLOB_S3_ACCESS_KEY_ID: &blob-access-key omnara
+  OMNARA_BLOB_S3_SECRET_ACCESS_KEY: &blob-secret-key omnara-blobs
   OMNARA_BLOB_S3_USE_PATH_STYLE: "1"
 
 services:
@@ -64,9 +64,9 @@ services:
   rustfs:
     image: rustfs/rustfs:1.0.0
     command: /data
-    environment:
-      RUSTFS_ACCESS_KEY: omnara
-      RUSTFS_SECRET_KEY: omnara-blobs
+    environment: &rustfs-env
+      RUSTFS_ACCESS_KEY: *blob-access-key
+      RUSTFS_SECRET_KEY: *blob-secret-key
     healthcheck:
       test: ["CMD", "curl", "-f", "http://127.0.0.1:9000/health/ready"]
       interval: 2s
@@ -78,6 +78,7 @@ services:
   # One-shot bucket provisioning: the application assumes buckets exist.
   rustfs-init:
     image: rustfs/rustfs:1.0.0
+    environment: *rustfs-env
     depends_on:
       rustfs:
         condition: service_healthy
@@ -85,7 +86,8 @@ services:
       - /bin/sh
       - -ec
       - |
-        curl -fsS -o /dev/null -X PUT --aws-sigv4 'aws:amz:us-east-1:s3' --user 'omnara:omnara-blobs' http://rustfs:9000/omnara
+        printf 'user = "%s:%s"\n' "$$RUSTFS_ACCESS_KEY" "$$RUSTFS_SECRET_KEY" \
+          | curl --config - -fsS -o /dev/null -X PUT --aws-sigv4 'aws:amz:us-east-1:s3' http://rustfs:9000/omnara
     command: []
     restart: "no"
 

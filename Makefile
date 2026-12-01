@@ -18,7 +18,7 @@ all: generate provider sdks
 
 # Regenerate the Pulumi schema and runtime metadata from spec/openapi.yaml.
 generate:
-	cd provider && go run ./cmd/pulumi-gen-omnara -spec ../spec/openapi.yaml -overlay resources.yaml -out cmd/$(PROVIDER)
+	cd provider && go run ./cmd/pulumi-gen-omnara -root .. -out cmd/$(PROVIDER)
 
 provider:
 	cd provider && go build -ldflags "$(LDFLAGS)" -o bin/$(PROVIDER) ./cmd/$(PROVIDER)
